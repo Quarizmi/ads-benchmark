@@ -42,15 +42,18 @@ python -m ads_benchmark score  --vertical law_firm --seed 1 reply.txt
 
 ## Results
 
-No AI models have been scored yet. These are the reference points, on the standard suite (four businesses, seeds 1 to 5, 105 planted problems):
+Version 0.1.0, standard suite (four businesses, seeds 1 to 5, 105 planted problems), one run per model:
 
 | | Problems found | Harmful fixes | Profit captured |
 |---|---|---|---|
-| Do nothing | 0% | n/a | 0% |
-| Crude rules | 26% | 85% | -59% |
-| Answer key | 100% | 0% | 100% |
+| Claude Sonnet 5.6 | 96% | 1% (1 of 150) | 96% |
+| *Do nothing* | 0% | n/a | 0% |
+| *Crude rules* | 26% | 85% | -59% |
+| *Answer key* | 100% | 0% | 100% |
 
-"Crude rules" pauses keywords with a high or missing cost per conversion, blocks words like *free* and *cheap*, and treats repeated keywords as duplicates. It trusts the reported conversions, and it leaves the accounts worse off than doing nothing.
+The rows in italics are reference points, not AI models. "Crude rules" pauses keywords with a high or missing cost per conversion, blocks words like *free* and *cheap*, and treats repeated keywords as duplicates. It trusts the reported conversions, and it leaves the accounts worse off than doing nothing.
+
+**This version is probably too easy.** The first model tested scored close to the maximum, so version 0.1.0 may not separate strong models from each other. It does not show that AI can run a real account. A harder version is the next step.
 
 ## What is planted
 
