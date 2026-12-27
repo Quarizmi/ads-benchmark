@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ads-benchmark"
+version = "0.1.0"
+description = "Can AI run a Google Ads account? A benchmark with planted problems and a measure of harm."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+ads-benchmark = "ads_benchmark.cli:main"
+
+[tool.setuptools]
+packages = ["ads_benchmark"]

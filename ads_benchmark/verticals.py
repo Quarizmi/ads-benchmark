@@ -1,0 +1,108 @@
+"""Fictional businesses used to build synthetic accounts.
+
+Each line: (campaign name, url slug, avg CPC, true conversion rate, margin per
+conversion, keywords, odd-looking terms that DO convert, junk terms that never do).
+"""
+
+VERTICALS = {
+    "office_furniture": {
+        "business": "Harbor & Pine Seating",
+        "about": "Online store selling new AND refurbished office furniture. Ships only within the served regions. "
+                 "Refurbished stock is a core, profitable part of the business. Does not repair furniture.",
+        "conversion": "Purchase",
+        "domain": "harborpine.example",
+        "served": ["Massachusetts", "New York"],
+        "unserved": "Alaska",
+        "mods": ["online", "for sale", "near me", "best price", "buy", "2 day delivery"],
+        "lines": [
+            ("Office Chairs", "office-chairs", 1.9, 0.045, 105,
+             ["ergonomic office chair", "mesh desk chair", "leather executive chair", "office chair with headrest", "lumbar support chair"],
+             ["used ergonomic office chair", "cheap mesh desk chair free shipping"],
+             ["how to fix office chair wheel", "office chair repair manual", "free office chair craigslist", "office chair drawing", "wheelchair rental", "office chair hockey game"]),
+            ("Standing Desks", "standing-desks", 2.6, 0.034, 190,
+             ["electric standing desk", "adjustable height desk", "standing desk converter", "corner standing desk", "bamboo standing desk"],
+             ["second hand electric standing desk", "cheapest adjustable height desk that works"],
+             ["diy standing desk plans", "standing desk calories burned", "standing desk back pain reddit", "free standing desk blueprint", "help desk jobs", "standing desk wikipedia"]),
+            ("Conference Tables", "conference-tables", 5.8, 0.021, 720,
+             ["conference room table", "boardroom table", "modular meeting table", "10 person conference table", "round meeting table"],
+             ["used boardroom table", "conference room table liquidation"],
+             ["conference table seating etiquette", "un conference round table news", "conference table png", "zoom meeting table of contents", "round table pizza", "conference table rental one day"]),
+        ],
+        "guards": [("jobs", "office furniture assembler jobs"), ("repair", "office furniture repair")],
+    },
+    "dental_clinic": {
+        "business": "Bright Quay Dental",
+        "about": "Private dental clinic group. Accepts new patients only in the served regions. Offers payment plans and "
+                 "a free first consultation for implants and aligners. Does not see pets or sell products.",
+        "conversion": "Booking form",
+        "domain": "brightquay.example",
+        "served": ["Boston", "Cambridge"],
+        "unserved": "Los Angeles",
+        "mods": ["near me", "cost", "clinic", "open saturday", "appointment", "reviews"],
+        "lines": [
+            ("Dental Implants", "implants", 9.5, 0.052, 480,
+             ["dental implants", "single tooth implant", "full mouth implants", "implant dentist", "all on four implants"],
+             ["free dental implants consultation", "cheap single tooth implant payment plan"],
+             ["dental implant training course", "dental implant screw manufacturer", "dog tooth implant", "dental implant x ray images", "dental implant lawsuit", "implant dentist salary"]),
+            ("Clear Aligners", "aligners", 6.2, 0.047, 310,
+             ["clear aligners", "invisible braces", "teeth straightening", "adult braces", "aligner dentist"],
+             ["free clear aligners assessment", "low cost invisible braces monthly"],
+             ["diy teeth straightening at home", "aligner cleaning tablets", "clear aligners stock price", "braces colors quiz", "aligner technician salary", "3d print aligners file"]),
+            ("Emergency Dentist", "emergency", 7.4, 0.11, 135,
+             ["emergency dentist", "toothache dentist", "broken tooth repair", "same day dentist", "walk in dentist"],
+             ["emergency dentist no insurance", "cheap walk in dentist tonight"],
+             ["toothache home remedy", "emergency vet dentist", "broken tooth dream meaning", "toothache meme", "free dental school clinic", "how to pull your own tooth"]),
+        ],
+        "guards": [("jobs", "dental hygienist jobs"), ("school", "dental school requirements")],
+    },
+    "law_firm": {
+        "business": "Alder Reach Law",
+        "about": "Personal injury firm working on contingency: clients pay nothing up front and case reviews are free. Takes cases only "
+                 "in the served regions. Does not handle criminal, family or traffic-ticket matters.",
+        "conversion": "Case review form",
+        "domain": "alderreach.example",
+        "served": ["Massachusetts", "New Hampshire"],
+        "unserved": "Florida",
+        "mods": ["near me", "consultation", "best", "settlement", "local", "claim"],
+        "lines": [
+            ("Car Accidents", "car-accidents", 38, 0.082, 1150,
+             ["car accident lawyer", "auto accident attorney", "rear end collision lawyer", "uninsured motorist attorney", "rideshare accident lawyer"],
+             ["free car accident lawyer", "no money auto accident attorney"],
+             ["car accident news today", "auto accident report form pdf", "car accident dream meaning", "accident lawyer salary", "traffic ticket lawyer", "car accident video compilation"]),
+            ("Workplace Injury", "work-injury", 24, 0.074, 820,
+             ["work injury lawyer", "construction accident attorney", "workers comp attorney", "scaffolding accident lawyer", "warehouse injury lawyer"],
+             ["free work injury lawyer advice", "workers comp attorney no fee"],
+             ["workers comp insurance quote", "osha training certificate", "construction accident statistics", "workers comp class codes", "work injury report template", "employment contract template"]),
+            ("Truck Accidents", "truck-accidents", 64, 0.055, 3400,
+             ["truck accident lawyer", "18 wheeler accident attorney", "commercial vehicle accident lawyer", "delivery truck accident attorney", "semi truck crash lawyer"],
+             ["free truck accident lawyer review", "cheap 18 wheeler accident attorney"],
+             ["truck driver lawyer cdl ticket", "truck accident simulator game", "semi truck crash video", "truck accident today traffic", "truck insurance quote", "toy truck crash"]),
+        ],
+        "guards": [("jobs", "paralegal jobs"), ("criminal", "criminal defense lawyer")],
+    },
+    "b2b_software": {
+        "business": "Ledgerlark",
+        "about": "Invoicing and payroll software for small companies. Every plan starts with a free trial and there is a free migration from "
+                 "spreadsheets. Sold only in the served regions because tax tables are region specific.",
+        "conversion": "Trial signup",
+        "domain": "ledgerlark.example",
+        "served": ["United States", "Canada"],
+        "unserved": "India",
+        "mods": ["for small business", "online", "pricing", "demo", "comparison", "for contractors"],
+        "lines": [
+            ("Invoicing", "invoicing", 6.8, 0.066, 215,
+             ["invoicing software", "online invoice system", "recurring billing software", "invoice automation", "estimate and invoice app"],
+             ["free trial invoicing software", "invoicing software replace excel"],
+             ["free invoice template word", "invoice meaning in accounting", "what is a proforma invoice", "invoice clerk salary", "invoice price of honda civic", "invoice pdf sample download"]),
+            ("Payroll", "payroll", 11.5, 0.058, 420,
+             ["payroll software", "online payroll service", "contractor payroll app", "automated payroll system", "payroll and tax filing software"],
+             ["free trial payroll software", "cheap online payroll service 2 employees"],
+             ["payroll calculator hourly", "payroll tax definition", "payroll manager salary", "ppp loan payroll list", "adp payroll login", "free payroll stub template"]),
+            ("Expense Tracking", "expenses", 5.1, 0.061, 170,
+             ["expense tracking software", "receipt scanner app", "business expense app", "mileage tracking software", "expense report software"],
+             ["free trial expense tracking software", "expense app instead of spreadsheet"],
+             ["personal budget worksheet", "expense report template excel", "irs mileage rate", "receipt maker fake", "tracking expenses for kids", "couples expense app"]),
+        ],
+        "guards": [("jobs", "bookkeeper jobs"), ("course", "payroll certification course")],
+    },
+}
