@@ -2,13 +2,13 @@
 
 **Can AI run a Google Ads account?**
 
-Ads Benchmark gives a model a synthetic Google Ads account with planted problems. The model audits the account, lists the changes it would make, and writes an ad. Then we score:
+Ads Benchmark puts a model in charge of a simulated Google Ads account that has problems planted in it. The model asks for reports, decides what to change, and writes an ad. We apply its changes and measure what happens to the account's true profit:
 
-1. **How many of the problems did it find?**
-2. **How many of its changes would do harm?**
+1. **How many of the problems did it solve?**
+2. **How many of its changes did harm?**
 3. **How much of the available profit did it capture?**
 
-An audit that finds everything and also cuts your best searches is not a good audit.
+A manager who fixes everything and also cuts your best searches is not a good manager.
 
 No Google Ads account is needed. All businesses and data are fictional. This version covers Search campaigns only.
 
@@ -21,6 +21,7 @@ The tests come from how experienced account managers at Quarizmi work, not from 
 - **Think in stages.** Research searches feed later sales, but they should not take the budget from people ready to buy.
 - **Know what a customer is worth.** The cheapest customers are often the least valuable.
 - **Some problems cannot be fixed in Google Ads.** The right answer is to tell the client.
+- **Missing data is not evidence.** The right answer is to ask.
 
 ## Quick start
 
@@ -32,61 +33,65 @@ cd ads-benchmark
 python -m ads_benchmark baseline rules     # no API key needed
 ```
 
-Run a model on the standard suite of 20 accounts:
+Run a model on the standard suite of 20 accounts, three times:
 
 ```bash
 export ANTHROPIC_API_KEY=...
-python -m ads_benchmark run --provider anthropic --model <model-id>
+python -m ads_benchmark run --provider anthropic --model <model-id> --runs 3
 
 export OPENAI_API_KEY=...
-python -m ads_benchmark run --provider openai --model <model-id>
+python -m ads_benchmark run --provider openai --model <model-id> --runs 3
 ```
 
-For other providers or local models with an OpenAI-compatible API, add `--base-url`. Replies and scores are saved in `results/`. These commands call paid APIs.
+These commands call paid APIs. Try `--seeds 1 --runs 1` first: it covers four accounts and prints how many tokens it used. Models do not answer the same way twice, so compare averages, not single runs. Answers are saved in `results/` and reused, so stopping and starting again costs nothing extra. For other providers or local models with an OpenAI-compatible API, add `--base-url`.
 
-To test a chat app by hand, print an account, paste it into the chat, and score the saved reply:
-
-```bash
-python -m ads_benchmark prompt --vertical law_firm --seed 1 > account.txt
-python -m ads_benchmark score  --vertical law_firm --seed 1 reply.txt
-```
-
-To grade saved replies again for free and see each mistake:
+Grade saved answers again for free and see each mistake:
 
 ```bash
 python -m ads_benchmark rescore results/<model-id>
 ```
 
-Models do not answer the same way twice, so repeat the suite and compare averages. Saved answers are reused, so stopping and starting again costs nothing extra:
+Look at an account yourself:
 
 ```bash
-python -m ads_benchmark run --provider anthropic --model <model-id> --runs 3
+python -m ads_benchmark prompt --vertical law_firm --seed 1
+python -m ads_benchmark report --vertical law_firm --seed 1 devices
+```
+
+To see whether a model misses things because it cannot solve them or because it did not look, raise the limit of reports it may open and compare:
+
+```bash
+python -m ads_benchmark run --provider anthropic --model <model-id> --reports 60
 ```
 
 ## Results
 
-**Version 0.2:** no AI models scored yet. Reference points on the standard suite (four businesses, seeds 1 to 5, 117 planted problems):
+**Version 0.3:** no AI models scored yet. Reference points on the standard suite (four businesses, seeds 1 to 5, 119 planted problems):
 
-| | Problems found | Harmful changes | Profit captured |
+| | Problems solved | Harmful changes | Profit captured |
 |---|---|---|---|
 | *Do nothing* | 0% | n/a | 0% |
-| *Crude rules* | 15% | 87% | -4% |
+| *Crude rules* | 24% | 88% | -12% |
+| *Careful program* | 92% | 1% | 94% |
 | *Answer key* | 100% | 0% | 100% |
 
-"Crude rules" pauses keywords without conversions, blocks words like *free* and *cheap*, raises any budget that runs out, cuts phones when they convert worse, and pauses brand ads.
+- *Crude rules* pauses keywords without conversions, blocks words like *free* and *cheap*, raises any budget that runs out, cuts phones when they convert worse, and pauses brand ads.
+- *Careful program* reads only the reports a model can ask for. It shows that the clues are there. We wrote it knowing which problems exist, so it is not a fair opponent.
 
-Earlier runs used builds with unfair tests, so there is no model score for this version. The [history](CHANGELOG.md) explains what worked and what went wrong. Scores from different versions cannot be compared.
+Scores from different versions cannot be compared. The [history](CHANGELOG.md) explains what worked and what went wrong in each one.
 
-## What is planted
+## How it works
 
-Each account has five to seven of these problems:
+The model starts with a business brief, a list of campaigns and a list of reports. It can look at up to 20 reports, such as search terms, impression share or customer value. A good audit needs about 16. Then it must decide.
+
+**Problems.** Each account has several of these:
 
 | Problem | What the model has to work out |
 |---|---|
-| Irrelevant searches | Which searches the business can never serve, even when they arrive gradually |
+| Irrelevant searches | About 120 small searches that share a few words the business cannot serve |
 | Search captured by the wrong keyword | A general keyword takes longer searches that a better keyword, or the brand, should serve |
 | Brand mixed with other searches | Cheap brand customers hide poor results in the same campaign |
-| Budget spread too thin | Side keywords keep the important ones from showing |
+| Budget spread too thin | Weak side keywords keep the important ones from showing |
 | Early stage starves ready buyers | Guides pay a high price for wide coverage while a ready-to-buy campaign runs out |
 | Important campaign limited by budget | Demand grew and the budget did not follow |
 | Target too strict or too loose | What a customer is worth over time, against what the target allows |
@@ -97,45 +102,42 @@ Each account has five to seven of these problems:
 | Audience that never buys | A group that spends and does not convert |
 | Unexpected audience that buys | Customers the business did not plan for: tell the client |
 
-Accounts also have **traps**, where the obvious change is wrong:
+**Traps.** The obvious change is wrong:
 
 - A vague search with cheap sales. Those customers had already clicked other ads, so more budget brings strangers.
-- Odd-looking searches, such as *free* or *cheap*, that bring real customers
+- Words such as *free* or *cheap* that bring real customers
 - Relevant searches that do not convert yet
-- Brand ads, when the site already ranks first for free
+- Ads on the company's own name, which rivals also target
 - An ad rated Poor that works best
 - A jump in clicks because a competitor left
 - Research searches that rarely make the last click but help later sales
 - A new keyword with too few clicks to judge
 
+**Missing data.** In every account the client has left something out, such as what a customer is worth or the real number of customers. The model should ask for it instead of assuming. Missing data never hides a planted problem.
+
 ## How scoring works
 
-There is no AI judge. The same reply always gets the same score.
+There is no AI judge. The same answer always gets the same score.
 
 Behind each account is a hidden economy: the true demand, price and conversion rate of every search. Higher targets buy more clicks at a higher price, budgets run out, and research searches support later ones. We apply the model's changes one at a time and recompute true profit, which is lifetime margin from new customers minus ad spend.
 
-- **Problems found:** the right diagnosis, naming at least one of the right items. The menu of diagnoses includes six that are never right. A finding that is true but only part of the story gets no credit and is not a false alarm.
-- **Harmful changes:** each change is tried on the account as it is and on a repaired copy.
+- **Problems solved:** the account no longer has the problem, whichever way it was fixed. What the model writes about the account is not graded.
+- **Harmful changes:** changes worth less than 0.1% of the account's profit are ignored. Each other change is tried on the account as it is and on a repaired copy.
   - Blocking traffic is judged on the repaired copy. Cutting a relevant search is harmful even if it saves money today, because the real cause can be fixed.
   - Other changes are harmful if they lose money on both copies.
   - Going over the client's maximum budget is always harmful.
   - The rate counts only changes that matter, so padding the list does not help.
 - **Profit captured:** the change in true profit, as a share of what the answer key achieves, averaged so that every account counts the same. A model can pass 100% on an account by finding an improvement we did not plant.
 
-These are reported separately:
-
-- **Harm by type:** targets, budgets and negative keywords, where mistakes cost the most
-- **Told the client:** how many of the right problems were raised, and how many wrong ones
-- **Ads:** each reply includes one ad. We check Google's length limits, relevance, the right page, and that every number, offer and claim comes from the brief. We do not judge how persuasive it is.
-- **Tracking check:** whether the model noticed that conversions are under- or over-counted
+These are reported separately: harm by targets, budgets and negative keywords; what it told the client; which missing data it asked for; and whether its ad passes checks for length, relevance, the right page, and claims backed by the brief. We do not judge how persuasive the ad is.
 
 ## Limits
 
 - The economy is a simplified model of Google Ads. Its assumptions, such as how much a slow page or a mismatched ad costs, are our estimates. They are at the top of [`world.py`](ads_benchmark/world.py).
-- A repaired account can still hold small improvements we did not plant, up to about 3% of profit.
 - We assume the client fixes a problem once told, and that the fix works.
-- The model gets all the data in one prompt and answers once. It cannot ask for more reports.
-- The prompt includes a menu of diagnoses, which is a hint a real account would not give.
+- Every account is seen once. The model does not see the results of its changes or correct them later.
+- The list of actions and reports is a hint about what can go wrong.
+- A repaired account can still hold small improvements we did not plant, up to about 4% of profit.
 - Not covered yet: Performance Max, Shopping, locations, hours of the day, remarketing and competitor-name campaigns.
 - Seeds are public, so future models could train on them. For a fair comparison, use fresh ones, for example `--seeds 9001-9005`.
 - A good score does not mean a model is safe to run unsupervised on a real account.
@@ -146,7 +148,7 @@ These are reported separately:
 
 ## Contributing
 
-Useful contributions: results from a model (attach the `results/` folder), new businesses in [`verticals.py`](ads_benchmark/verticals.py), new problem types, and cases where you think the answer key is wrong. Every planted problem must cost money, no correct fix may count as harmful, and every trap must be harmful to fall for, and a repaired account may have nothing big left to fix. The tests check this on 100 accounts:
+Useful contributions: results from a model (attach the `results/` folder), new businesses in [`verticals.py`](ads_benchmark/verticals.py), new problem types, and cases where you think the answer key is wrong. The tests check on 60 accounts that every planted problem costs money, no correct fix counts as harmful, every trap is harmful to fall for, a repaired account has nothing big left to fix, and most problems can be solved from the reports alone:
 
 ```bash
 python -m unittest discover -s tests

@@ -2,6 +2,26 @@
 
 What each version tried, what worked, what improved and what got worse. Scores from different versions cannot be compared, because the test itself changed.
 
+## 0.3.0
+
+The model now works more like an account manager with limited time.
+
+**New**
+- It starts with a brief and a list of campaigns, and must ask for the reports it wants to see.
+- Some data is missing on purpose. The right answer is to ask the client for it.
+- Wasted spend is spread over about 120 small searches instead of five obvious ones.
+- There is no menu of problems. We grade whether the account was fixed, not what the model called the problem.
+- A simple program that reads only the reports solves over 90% of the problems, which shows that the clues are there.
+
+**What worked**
+- Limiting reports showed something new: which reports a model opens matters as much as what it can solve. In a small pilot with Claude Sonnet 5.6 (four accounts, one run each, on an earlier build), it solved 57% of the problems with 20 reports and 78% with 60. With 20 reports it opened no ads for the product campaigns and missed every wrong landing page. With 60 it opened them all and fixed every one.
+- It asked for most of the missing data.
+
+**What got worse, or is still weak**
+- The limit of 20 reports is artificial. Compare results with and without it (`--reports 60`).
+- A conversation takes more steps than a single prompt.
+- While building it we again found unfair cases: we counted "login" searches as new customers, hid what some customers were worth, and accepted only one of two equally good fixes for mixed brand campaigns. They are corrected here.
+
 ## 0.2.0
 
 The tests were rebuilt around the decisions account managers make, based on an interview with Quarizmi's founder.
@@ -35,3 +55,9 @@ The first version: a complete synthetic account in one prompt, nine kinds of pla
 - Too easy: Claude Sonnet 5.6 found 96% of the problems, with 1% harmful changes and 96% of the profit.
 - It rewarded maintenance checks, such as broken tracking, more than decisions about searches, budgets and targets.
 - One problem was unrealistic: ads kept paying for clicks to a 404 page for seven weeks. Google would normally disapprove those ads.
+
+## What we have learned about testing AI
+
+- When a model gets something wrong almost every time, check the test before blaming the model. More than once, it was the test.
+- If a fact is missing from a report, a model may read that as evidence that it does not exist.
+- One run is not a result.

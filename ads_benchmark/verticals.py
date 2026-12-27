@@ -5,6 +5,7 @@ topic words (an ad about this line uses one), core keywords, side keywords (rele
 research searches, odd searches that DO convert, irrelevant searches.
 """
 
+TAILS = ["2026", "today", "this week", "downtown", "north side", "in my area", "quickly", "recommended", "for families", "compare", "open now", "help"]
 FIELDS = ("name", "slug", "cvr", "revenue", "margin", "repeat", "topic", "core", "side", "research", "odd", "junk")
 
 
@@ -22,6 +23,7 @@ VERTICALS = {
         "vague": ["grey", "oak"], "bad_audience": "Students",
         "surprise": ["gaming setup chair for adults", "chair for sewing room", "streamer desk chair"], "surprise_line": 0,
         "guards": [("jobs", "office furniture assembler jobs"), ("repair", "office furniture repair")],
+        "junk_words": ["drawing", "rental", "plans", "assembly"], "odd_word": "cheap",
         "mods": ["online", "for sale", "near me", "best price", "buy"],
         "lines": [
             line("Office Chairs", "office-chairs", 0.045, 260, 105, 0.1, ["chair", "seating"],
@@ -53,6 +55,7 @@ VERTICALS = {
         "vague": ["smile", "teeth"], "bad_audience": "Dental students",
         "surprise": ["wedding smile makeover", "dentist for nervous adults", "dental work before moving abroad"], "surprise_line": 0,
         "guards": [("jobs", "dental hygienist jobs"), ("school", "dental school requirements")],
+        "junk_words": ["salary", "training", "diy", "lawsuit"], "odd_word": "cheap",
         "mods": ["near me", "cost", "clinic", "open saturday", "appointment"],
         "lines": [
             line("Dental Implants", "implants", 0.052, 1900, 480, 0.1, ["implant"],
@@ -84,6 +87,7 @@ VERTICALS = {
         "vague": ["hurt", "claim"], "bad_audience": "Law students",
         "surprise": ["injured tourist lawyer", "cyclist hit by car help", "lawyer for scooter crash"], "surprise_line": 0,
         "guards": [("jobs", "paralegal jobs"), ("criminal", "criminal defense lawyer")],
+        "junk_words": ["salary", "news", "game", "statistics"], "odd_word": "free",
         "mods": ["near me", "consultation", "settlement", "local", "claim"],
         "lines": [
             line("Car Accidents", "car-accidents", 0.082, 3300, 1150, 0.0, ["car", "auto", "collision", "motorist", "rideshare"],
@@ -107,14 +111,15 @@ VERTICALS = {
         ],
     },
     "b2b_software": {
-        "business": "Ledgerlark", "brand": ["ledgerlark", "ledgerlark login"], "domain": "ledgerlark.example",
-        "about": "Invoicing, payroll and expense software for small companies. Free trial on every plan and free migration from spreadsheets. Does not give away templates or prepare tax returns.",
+        "business": "Ledgerlark", "brand": ["ledgerlark", "ledgerlark software"], "domain": "ledgerlark.example",
+        "about": "Invoicing, payroll and expense software for small companies. Free trial on every plan and free migration from spreadsheets. Does not give away templates.",
         "facts": ["Free 14-day trial", "Free migration from spreadsheets", "Cancel anytime", "Phone support included"],
-        "free_ok": ["trial", "14-day trial", "migration"], "conversion": "Paid signup", "tiers": ["Starter plan", "Business plan"],
+        "free_ok": ["trial", "14-day trial", "migration", "14 days"], "conversion": "Paid signup", "tiers": ["Starter plan", "Business plan"],
         "umbrella": "small business software", "umbrella_terms": ["small business software", "business management software", "software for small companies"],
         "vague": ["billing", "receipts"], "bad_audience": "Accounting students",
         "surprise": ["invoicing for church groups", "software for music teachers billing", "club membership invoicing"], "surprise_line": 0,
         "guards": [("jobs", "bookkeeper jobs"), ("course", "payroll certification course")],
+        "junk_words": ["template", "meaning", "salary", "crack"], "odd_word": "cheap",
         "mods": ["for small business", "online", "pricing", "demo", "for contractors"],
         "lines": [
             line("Invoicing", "invoicing", 0.066, 300, 215, 0.6, ["invoic", "billing", "estimate"],

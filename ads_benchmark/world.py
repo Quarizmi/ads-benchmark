@@ -16,7 +16,8 @@ DAYS = 90
 ACCOUNT = "ACCOUNT"
 MATCH_TYPES = ("EXACT", "PHRASE", "BROAD")
 STRATEGIES = ("TARGET_CPA", "TARGET_ROAS", "MAXIMIZE_CLICKS")
-CAUSES = ("offer_or_price", "mobile_experience", "unexpected_audience", "tracking")
+CAUSES = ("offer_or_price", "mobile_experience", "unexpected_audience", "tracking_undercounts", "tracking_overcounts",
+          "out_of_stock", "slow_sales_follow_up", "seasonal_drop")  # the last three are never right
 
 # Assumptions. Change them here.
 WRONG_AD = 0.75           # conversion rate kept when the ad is about something else
@@ -28,7 +29,7 @@ MIXED_BRAND_BID = 1.9     # overbidding on other searches when cheap brand custo
 GENERAL_FOR_BRAND = 2.5   # price paid for a brand search when a general keyword captures it
 ASSIST = 0.3              # demand lost by ready-to-buy searches if research searches are not covered at all
 ASSIST_COVERAGE = 0.4     # research coverage beyond which there is no extra help
-OFFER_PROBLEM = 0.25      # conversion rate kept when the offer is uncompetitive
+OFFER_PROBLEM = 0.35      # conversion rate kept when the offer is uncompetitive
 SURPRISE_LIFT = 1.4       # gain once the business speaks to an audience it did not expect
 
 
