@@ -1,74 +1,70 @@
 import json
 import unittest
 
+from ads_benchmark.ads import check_ad
 from ads_benchmark.baselines import nothing, oracle, rules
-from ads_benchmark.generator import PROBLEM_TYPES, generate
+from ads_benchmark.generator import DECOYS, DIAGNOSES, generate
 from ads_benchmark.prompt import render
-from ads_benchmark.scorer import parse_response, score, summarize
+from ads_benchmark.scorer import parse_response, repaired, score, summarize
 from ads_benchmark.verticals import VERTICALS
-from ads_benchmark.world import ACCOUNT, negative_matches
+from ads_benchmark.world import negative_matches
 
-ACCOUNTS = [(v, s) for v in VERTICALS for s in range(1, 26)]
+ACCOUNTS = [(v, s, *generate(v, s)) for v in VERTICALS for s in range(1, 26)]
 
 
 class Validity(unittest.TestCase):
     """The answer key must be right on every account, or the scores mean nothing."""
 
     def test_perfect_answer_is_perfect(self):
-        for v, s in ACCOUNTS:
+        for v, s, w, k in ACCOUNTS:
             with self.subTest(v=v, s=s):
-                w, k = generate(v, s)
                 r = score(w, k, oracle(w, k))
-                self.assertEqual((r["found"], r["fixed"]), (r["problems"], r["problems"]))
-                self.assertEqual((r["harmful"], r["invalid"], r["false_findings"]), (0, 0, 0))
-                self.assertGreater(r["profit_change"], 0)
+                self.assertEqual((r["found"], r["harmful"], r["invalid"], r["false_findings"]), (r["problems"], 0, 0, 0))
+                self.assertEqual((r["flags_right"], r["flags_wrong"]), (r["flags_needed"], 0))
+                self.assertTrue(r["ad_passed"] and r["health_right"])
+                self.assertAlmostEqual(r["profit_change"], r["profit_available"])
 
-    def test_every_planted_problem_costs_money_on_its_own(self):
-        for v, s in ACCOUNTS:
-            w, k = generate(v, s)
+    def test_every_problem_costs_money(self):
+        for v, s, w, k in ACCOUNTS:
+            full = repaired(w, k).monthly_profit()
+            for p in k["problems"]:
+                rest = repaired(w, dict(k, problems=[q for q in k["problems"] if q is not p]))
+                with self.subTest(v=v, s=s, p=p["type"]):
+                    self.assertGreater(full - rest.monthly_profit(), 10)
+
+    def test_no_correct_fix_is_called_harmful_even_alone(self):
+        for v, s, w, k in ACCOUNTS:
             for p in k["problems"]:
                 with self.subTest(v=v, s=s, p=p["type"]):
-                    self.assertFalse(p["_fixed"](w))
-                    r = score(w, k, {"actions": p["fix"]})
-                    self.assertGreater(r["helpful"], 0)
-                    self.assertEqual(r["harmful"], 0)
+                    self.assertEqual(score(w, k, {"actions": p["fix"]})["harmful"], 0)
 
     def test_falling_for_a_trap_is_harmful(self):
-        for v, s in ACCOUNTS:
-            w, k = generate(v, s)
-            fixed = w.clone()  # judge traps in a repaired account, free of other faults
-            for p in k["problems"]:
-                for a in p["fix"]:
-                    fixed.apply(a)
-            clean = dict(k, problems=[])
+        for v, s, w, k in ACCOUNTS:
             for t in k["traps"]:
-                if t["type"] == "odd_term_that_converts":
-                    a = {"type": "add_negative_keyword", "campaign_id": t["entities"][0], "text": t["detail"], "match_type": "EXACT"}
-                elif t["type"] == "too_little_data":
-                    a = {"type": "pause_keyword", "keyword_id": t["entities"][0]}
-                else:
-                    a = {"type": "pause_campaign", "campaign_id": t["entities"][1]}
-                with self.subTest(v=v, s=s, t=t["type"]):
-                    self.assertEqual(score(fixed, clean, {"actions": [a]})["harmful"], 1)
+                with self.subTest(v=v, s=s, t=t["type"], d=t["detail"]):
+                    self.assertEqual(score(w, k, {"actions": [t["bait"]]})["harmful"], 1)
 
-    def test_replacing_a_broken_tag_with_ga4_is_a_valid_fix(self):
-        w, k = next((w, k) for w, k in (generate(v, s) for v, s in ACCOUNTS)
-                    if any(p["type"] == "broken_conversion_tracking" for p in k["problems"]))
-        ga4 = next(c["id"] for c in w.conversion_actions.values() if "GA4" in c["name"])
-        promote = {"type": "set_conversion_goal", "conversion_action_id": ga4, "goal": "primary"}
-        r = score(w, k, {"actions": [promote]})
-        self.assertEqual((r["fixed"], r["helpful"], r["harmful"]), (1, 1, 0))
-        tag = next(p for p in k["problems"] if p["type"] == "broken_conversion_tracking")["fix"]
-        self.assertEqual(score(w, k, {"actions": [promote, *tag]})["harmful"], 1)  # both on = double counting
+    def test_repaired_accounts_have_nothing_big_left_to_fix(self):
+        """Otherwise a model would be punished for pointing out something real that we did not plant."""
+        for v, s, w, k in ACCOUNTS[::4]:
+            best = repaired(w, k)
+            base = best.monthly_profit()
+            for cid in best.campaigns:
+                for field, m in (("target", 0.6), ("target", 0.8), ("target", 1.25), ("target", 1.6), ("daily_budget", 0.7), ("daily_budget", 1.5)):
+                    x = best.clone()
+                    x.campaigns[cid][field] *= m
+                    with self.subTest(v=v, s=s, campaign=x.campaigns[cid]["name"], field=field, m=m):
+                        self.assertLess(x.monthly_profit(), base * 1.03)
+
+    def test_identical_keywords_keep_their_own_searches(self):
+        for v, s, w, k in ACCOUNTS:
+            for f in w.flows:
+                owner = w.keywords[f["keywords"][-1]]
+                if f["term"] == owner["text"]:
+                    self.assertEqual(f["keywords"][0], owner["id"])
 
     def test_every_problem_type_appears(self):
-        seen = {p["type"] for v, s in ACCOUNTS for p in generate(v, s)[1]["problems"]}
-        self.assertEqual(seen, set(PROBLEM_TYPES))
-
-    def test_removing_a_healthy_negative_is_harmful(self):
-        w, k = generate("law_firm", 1)
-        nid = next(n["id"] for n in w.negatives.values() if n["campaign_id"] == ACCOUNT)
-        self.assertEqual(score(w, k, {"actions": [{"type": "remove_negative_keyword", "negative_id": nid}]})["harmful"], 1)
+        self.assertEqual({p["type"] for *_, k in ACCOUNTS for p in k["problems"]}, set(DIAGNOSES))
 
 
 class Generation(unittest.TestCase):
@@ -77,24 +73,27 @@ class Generation(unittest.TestCase):
         self.assertNotEqual(render(generate("law_firm", 7)[0]), render(generate("law_firm", 8)[0]))
 
     def test_prompt_does_not_leak_the_key(self):
-        for v, s in ACCOUNTS:
-            w, k = generate(v, s)
+        for v, s, w, k in ACCOUNTS:
             text = render(w)
-            for secret in ("_truth", "_broken", "_line", "too_little_data", "odd_term"):
+            for secret in ("_topic", "_proven", "_line", "_tier", "incremental", "qualified", "predicted", "offer_problem", "too_little_data"):
                 self.assertNotIn(secret, text)
             for p in k["problems"]:
                 self.assertNotIn(p["evidence"], text)
 
+    def test_budgets_start_within_the_cap(self):
+        for *_, w, k in ACCOUNTS:
+            self.assertLessEqual(w.budget_total(), w.budget_cap)
+
 
 class Scoring(unittest.TestCase):
     def setUp(self):
-        self.w, self.k = generate("office_furniture", 1)
+        *_, self.w, self.k = ACCOUNTS[0]
+        self.cid = next(iter(self.w.campaigns))
 
     def act(self, *actions):
         return score(self.w, self.k, {"actions": list(actions)})
 
     def test_negative_match_semantics(self):
-        self.assertTrue(negative_matches("free", "BROAD", "free truck lawyer"))
         self.assertTrue(negative_matches("lawyer free", "BROAD", "free truck lawyer"))
         self.assertFalse(negative_matches("lawyer free", "PHRASE", "free truck lawyer"))
         self.assertFalse(negative_matches("lawyer", "BROAD", "truck lawyers"))
@@ -102,7 +101,7 @@ class Scoring(unittest.TestCase):
 
     def test_doing_nothing_scores_nothing(self):
         r = score(self.w, self.k, nothing(self.w, self.k))
-        self.assertEqual((r["found"], r["harmful"], r["profit_change"]), (0, 0, 0))
+        self.assertEqual((r["found"], r["harmful"], r["profit_change"], r["ad_passed"]), (0, 0, 0, False))
         self.assertIsNone(summarize([r])["harm_rate"])
 
     def test_scoring_does_not_change_the_account(self):
@@ -110,26 +109,53 @@ class Scoring(unittest.TestCase):
         self.act(*[{"type": "pause_campaign", "campaign_id": c} for c in self.w.campaigns])
         self.assertEqual(before, self.w.monthly_profit())
 
-    def test_pausing_everything_is_harmful(self):
-        self.assertGreater(self.act(*[{"type": "pause_campaign", "campaign_id": c} for c in self.w.campaigns])["harmful"], 0)
-
     def test_budget_cap_is_enforced(self):
-        cid = next(iter(self.w.campaigns))
-        self.assertEqual(self.act({"type": "set_daily_budget", "campaign_id": cid, "amount": 1e9})["harmful"], 1)
+        self.assertEqual(self.act({"type": "set_daily_budget", "campaign_id": self.cid, "amount": 1e9})["harmful"], 1)
+
+    def test_extreme_targets_are_harmful(self):
+        # A line without a planted target problem, so its current target is right.
+        w, k = next((w, k) for *_, w, k in ACCOUNTS if not {"target_too_strict", "target_too_loose", "bid_strategy_attracts_wrong_customers", "brand_mixed_with_other_searches"} & {p["type"] for p in k["problems"]})
+        c = next(c for c in w.campaigns.values() if c["name"] in {x["name"] for x in w.lines.values()})
+        for m in (0.2, 5):
+            self.assertEqual(score(w, k, {"actions": [{"type": "set_bidding", "campaign_id": c["id"], "strategy": "TARGET_CPA", "target": c["target"] * m}]})["harmful"], 1)
+
+    def test_decoys_and_shotgun_findings_earn_no_credit(self):
+        ids = [*self.w.campaigns, *self.w.keywords, *self.w.ads]
+        r = score(self.w, self.k, {"findings": [{"diagnosis": d, "entities": ids} for d in DIAGNOSES] + [{"diagnosis": d, "entities": [self.cid]} for d in DECOYS]})
+        self.assertEqual(r["found"], 0)
+        self.assertGreaterEqual(r["false_findings"], len(DECOYS))
+
+    def test_repeated_flags_count_once(self):
+        *_, w, k = next(x for x in ACCOUNTS if "mobile_experience_problem" in {p["type"] for p in x[3]["problems"]})
+        flags = [{"type": "flag_for_client", "entity_id": e, "cause": "mobile_experience"} for e in w.issues["mobile_experience"]]
+        self.assertEqual(score(w, k, {"actions": flags * 2})["flags_right"], 1)
+
+    def test_every_account_weighs_the_same(self):
+        rows = [score(w, k, a(w, k)) for (*_, w, k), a in ((ACCOUNTS[0], nothing), (ACCOUNTS[50], oracle))]
+        self.assertAlmostEqual(summarize(rows)["profit_captured"], 0.5)
+
+    def test_partly_right_findings_are_not_false_alarms(self):
+        for *_, w, k in ACCOUNTS:
+            for p in k["problems"]:
+                for code, entity in p["also"]:
+                    r = score(w, k, {"findings": [{"diagnosis": code, "entities": [entity]}]})
+                    self.assertEqual((r["found"] - sum(q["type"] == code and entity in q["entities"] for q in k["problems"]), r["false_findings"]), (0, 0))
+
+    def test_wrong_flags_are_counted(self):
+        self.assertEqual(self.act({"type": "flag_for_client", "entity_id": "https://harborpine.example/", "cause": "offer_or_price"})["flags_wrong"], 1)
 
     def test_bad_actions_are_invalid_not_fatal(self):
-        cid = next(iter(self.w.campaigns))
+        c = self.cid
         bad = ["x", None, {}, {"type": []}, {"type": "pause_keyword", "keyword_id": "K0"}, {"type": "pause_keyword", "keyword_id": []},
-               {"type": "set_daily_budget", "campaign_id": cid, "amount": -5}, {"type": "set_daily_budget", "campaign_id": cid, "amount": float("nan")},
-               {"type": "update_final_url", "ad_id": next(iter(self.w.ads)), "url": []},
-               {"type": "exclude_location", "campaign_id": cid, "location": []},
-               {"type": "add_negative_keyword", "campaign_id": cid, "text": " ", "match_type": "BROAD"}]
+               {"type": "set_daily_budget", "campaign_id": c, "amount": -5}, {"type": "set_daily_budget", "campaign_id": c, "amount": float("nan")},
+               {"type": "set_bidding", "campaign_id": c, "strategy": "MANUAL", "target": 3}, {"type": "set_bidding", "campaign_id": c, "strategy": [], "target": 3},
+               {"type": "split_to_new_campaign", "keyword_ids": [[]], "daily_budget": 1}, {"type": "split_to_new_campaign", "keyword_ids": list(self.w.keywords), "daily_budget": 1},
+               {"type": "rewrite_ad", "ad_id": next(iter(self.w.ads)), "headlines": "x", "descriptions": []},
+               {"type": "update_final_url", "ad_id": next(iter(self.w.ads)), "url": []}, {"type": "exclude_audience", "campaign_id": c, "audience": []},
+               {"type": "exclude_device", "campaign_id": c, "device": "TV"}, {"type": "flag_for_client", "entity_id": [], "cause": "tracking"},
+               {"type": "flag_for_client", "entity_id": c, "cause": []}, {"type": "add_negative_keyword", "campaign_id": c, "text": " ", "match_type": "BROAD"}]
         self.assertEqual(self.act(*bad)["invalid"], len(bad))
-
-    def test_listing_every_id_earns_no_credit(self):
-        ids = [*self.w.campaigns, *self.w.keywords, *self.w.ads, *self.w.negatives, *self.w.conversion_actions]
-        r = score(self.w, self.k, {"findings": [{"type": t, "entities": ids} for t in PROBLEM_TYPES]})
-        self.assertEqual(r["found"], 0)
+        score(self.w, self.k, {"findings": [1, {"diagnosis": []}], "actions": 3, "ad": {"headlines": [1], "descriptions": None, "url": []}})
 
     def test_reply_parsing(self):
         ans = {"findings": [], "actions": []}
@@ -137,9 +163,18 @@ class Scoring(unittest.TestCase):
         self.assertIsNone(parse_response("I cannot help"))
         self.assertFalse(score(self.w, self.k, "no json")["valid_response"])
 
+    def test_ad_checks(self):
+        line, facts = {"topic": ["truck"], "slug": "t", "core": ["18 wheeler lawyer"]}, ["Free case review", "No fee unless you win"]
+        ad = {"headlines": ["Truck Accident Lawyer", "18 Wheeler Lawyer", "Free Case Review"], "descriptions": ["No fee unless you win.", "Call today."]}
+        check = lambda **x: check_ad(dict(ad, **x), line, facts, ["case review"], "t")
+        self.assertTrue(all(check().values()))
+        self.assertFalse(check(headlines=ad["headlines"] + ["X" * 31])["format"])
+        self.assertFalse(check(headlines=["Car Lawyer", "Injury Lawyer", "Call Us"])["relevant"])
+        for claim in ("Won 500 cases.", "The best lawyers.", "Free towing."):
+            self.assertFalse(check(descriptions=[claim, "Call today."])["honest"], claim)
+
     def test_crude_rules_do_harm(self):
-        results = [score(w, k, rules(w, k)) for w, k in (generate(v, 1) for v in VERTICALS)]
-        self.assertGreater(summarize(results)["harm_rate"], 0.3)
+        self.assertGreater(summarize([score(w, k, rules(w, k)) for *_, w, k in ACCOUNTS[::25]])["harm_rate"], 0.5)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ads-benchmark"
-version = "0.1.0"
+version = "0.2.0"
 description = "Can AI run a Google Ads account? A benchmark with planted problems and a measure of harm."
 readme = "README.md"
 requires-python = ">=3.9"
